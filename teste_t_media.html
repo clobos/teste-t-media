@@ -1,0 +1,342 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Teste t: H₀, H₁, α, β e poder</title>
+<script>
+window.MathJax = { tex: { inlineMath: [['$', '$'], ['\\(', '\\)']] } };
+</script>
+<script src="https://cdn.jsdelivr.net/npm/mathjax@3/es5/tex-chtml.js" async></script>
+<style>
+  body { font-family: system-ui, sans-serif; max-width: 920px; margin: 0 auto; padding: 16px; color: #222; line-height: 1.55; }
+  h1 { font-size: 1.5em; margin-bottom: 4px; }
+  h2 { font-size: 1.25em; margin-top: 8px; }
+  .sub { color: #555; margin-top: 0; }
+  .controles { background: #f3f6fa; padding: 12px; border-radius: 8px; display: grid; grid-template-columns: repeat(auto-fit, minmax(230px, 1fr)); gap: 10px 16px; }
+  .controles label { font-size: .95em; display: block; }
+  .controles input[type=range] { width: 100%; }
+  .leituras { display: flex; flex-wrap: wrap; gap: 8px; margin: 10px 0; }
+  .card { background: #fff; border: 1px solid #ddd; border-radius: 6px; padding: 6px 12px; font-size: .95em; }
+  .card b { color: #2c6fbb; }
+  .tabs { display: flex; flex-wrap: wrap; gap: 6px; margin: 14px 0 8px; }
+  .tabs button { padding: 8px 12px; border: 1px solid #bbb; background: #f5f5f5; border-radius: 6px; cursor: pointer; font-size: .95em; }
+  .tabs button.ativa { background: #2c6fbb; color: #fff; border-color: #2c6fbb; }
+  .painel { display: none; }
+  .painel.ativo { display: block; }
+  .grafico { margin: 8px 0; }
+  svg { width: 100%; height: auto; background: #fff; border: 1px solid #eee; border-radius: 6px; }
+  .legenda { font-size: .9em; color: #555; }
+  .caixa { background: #fffbea; border-left: 4px solid #e0b000; padding: 8px 12px; margin: 12px 0; }
+  table { border-collapse: collapse; margin: 10px 0; font-size: .95em; }
+  th, td { border: 1px solid #bbb; padding: 6px 10px; text-align: center; }
+  th { background: #f0f0f0; }
+  footer { font-size: .85em; color: #555; margin-top: 24px; border-top: 1px solid #ddd; padding-top: 10px; }
+</style>
+</head>
+<body>
+
+<h1>Teste t: distribuições sob H₀ e H₁, α, erros tipo I e II e poder</h1>
+<p class="sub">Modelo: $X_1,\dots,X_n \sim N(\mu,\sigma^2)$ com $\sigma$ <b>desconhecido</b>. Teste t bilateral para $H_0:\mu=0$ contra $H_1:\mu\neq 0$. Para ilustrar as distribuições e calcular o poder, fixamos uma alternativa específica $\mu=\delta$. Os controles mudam $n$, o tamanho do efeito $d=\delta/\sigma$ e $\alpha$. Todas as abas são atualizadas juntas.</p>
+
+<div class="controles">
+  <label>Tamanho amostral $n$: <b id="nV">25</b>
+    <input type="range" id="n" min="5" max="200" step="1" value="25" oninput="atualiza()">
+  </label>
+  <label>Tamanho do efeito $d=\delta/\sigma$: <b id="dV">0.50</b>
+    <input type="range" id="d" min="0" max="2" step="0.05" value="0.5" oninput="atualiza()">
+  </label>
+  <label>Nível de significância $\alpha$: <b id="aV">0.05</b>
+    <input type="range" id="a" min="0.01" max="0.20" step="0.01" value="0.05" oninput="atualiza()">
+  </label>
+</div>
+
+<div class="leituras">
+  <div class="card">$\alpha$ = <b id="rA"></b></div>
+  <div class="card">graus de liberdade $\nu = n-1$ = <b id="rNu"></b></div>
+  <div class="card">valor crítico $t_c$ = <b id="rC"></b></div>
+  <div class="card">não centralidade $\lambda = d\sqrt{n}$ = <b id="rL"></b></div>
+  <div class="card">$\beta$ = <b id="rB"></b></div>
+  <div class="card">$1-\beta$ = <b id="rP"></b></div>
+</div>
+
+<div class="tabs">
+  <button class="ativa" onclick="aba(0,this)">1. Distribuições sob H₀ e H₁</button>
+  <button onclick="aba(1,this)">2. Nível de significância (α)</button>
+  <button onclick="aba(2,this)">3. Erros tipo I e tipo II</button>
+  <button onclick="aba(3,this)">4. Poder do teste (1 − β)</button>
+</div>
+
+<!-- ABA 1 -->
+<section class="painel ativo">
+  <h2>Distribuições sob $H_0$ e sob $H_1$</h2>
+  <p>Como $\sigma$ é desconhecido, a estatística do teste usa o desvio-padrão amostral $S$:</p>
+  <p>$$T = \frac{\bar X - \mu_0}{S/\sqrt{n}}, \qquad \mu_0 = 0$$</p>
+  <ul>
+    <li><b style="color:#2c6fbb">Sob $H_0$</b> (curva azul): $T \sim t_{\nu}$, com $\nu = n-1$. É a distribuição t de Student central, simétrica em torno de 0.</li>
+    <li><b style="color:#e67e22">Sob a alternativa específica $\mu=\delta$</b> (curva laranja): $T \sim t_{\nu}(\lambda)$, a distribuição t <b>não central</b>, com $\lambda = \delta\sqrt{n}/\sigma = d\sqrt{n}$. A curva fica deslocada para a direita quando $\lambda > 0$ e tem forma um pouco assimétrica.</li>
+  </ul>
+  <div class="grafico"><div id="svg1"></div></div>
+  <p class="legenda">Como $\sigma$ não é conhecido, o que determina $H_1$ é o tamanho do efeito $d = \delta/\sigma$, e não $\delta$ sozinho. Aumentar $n$ estreita as curvas e aumenta $\lambda$.</p>
+  <div class="caixa">Regra de decisão: rejeitar $H_0$ se $|T| > t_c$, com $t_c = t_{1-\alpha/2,\,\nu}$. Como $\sigma$ é estimado por $S$, a distribuição de $T$ tem caudas mais pesadas que a normal. Por isso $t_c$ é maior que $z_{1-\alpha/2}$ para $n$ pequeno, e a diferença desaparece quando $n$ cresce, pois $t_\nu \to N(0,1)$.</div>
+  <footer>Referências: Casella e Berger (2002), <i>Statistical Inference</i>, 2ª ed., Duxbury, cap. 8. Johnson, Kotz e Balakrishnan (1995), <i>Continuous Univariate Distributions</i>, vol. 2, 2ª ed., Wiley, cap. 31 (t não central). Morettin e Bussab, <i>Estatística Básica</i>, cap. de testes de hipóteses.</footer>
+</section>
+
+<!-- ABA 2 -->
+<section class="painel">
+  <h2>Nível de significância $\alpha$</h2>
+  <p>O nível de significância é a probabilidade máxima aceitável de rejeitar $H_0$ quando $H_0$ é verdadeira:</p>
+  <p>$$\alpha = P(|T| > t_c \mid H_0 \text{ verdadeira})$$</p>
+  <p>Na figura, a área vermelha é $\alpha$. Ela é a soma de duas caudas, cada uma com $\alpha/2$, da distribuição $t_{\nu}$ central além de $\pm t_c$. O valor é escolhido <b>antes</b> de ver os dados e define a região crítica.</p>
+  <div class="grafico"><div id="svg2"></div></div>
+  <p class="legenda">Só a curva de $H_0$ aparece, porque $\alpha$ depende apenas dela. Com $n$ grande, $t_\nu$ se aproxima da normal padrão.</p>
+  <div class="caixa">Diminuir $\alpha$ afasta $t_c$ de zero, alarga a região de não rejeição e torna o teste mais exigente. Em compensação, aumenta a chance de não detectar um efeito real (ver aba 3).</div>
+  <p>Convenções usuais: $\alpha = 0{,}05$ ou $0{,}01$. A escolha é arbitrária e deve ser justificada pelo custo relativo dos dois tipos de erro.</p>
+  <footer>Referências: Neyman e Pearson (1933), <i>Phil. Trans. R. Soc. A</i> 231, 289–337. Lehmann e Romano (2005), <i>Testing Statistical Hypotheses</i>, 3ª ed., Springer, cap. 3. Montgomery e Runger (2016), <i>Estatística Aplicada e Probabilidade para Engenheiros</i>, 6ª ed., LTC.</footer>
+</section>
+
+<!-- ABA 3 -->
+<section class="painel">
+  <h2>Erro tipo I ($\alpha$) e erro tipo II ($\beta$)</h2>
+  <table>
+    <tr><th></th><th>$H_0$ é verdadeira</th><th>$H_1$ é verdadeira</th></tr>
+    <tr><th>Não rejeitar $H_0$</th><td>Decisão correta (prob. $1-\alpha$)</td><td><b>Erro tipo II</b> (prob. $\beta$)</td></tr>
+    <tr><th>Rejeitar $H_0$</th><td><b>Erro tipo I</b> (prob. $\alpha$)</td><td>Decisão correta (prob. $1-\beta$)</td></tr>
+  </table>
+  <ul>
+    <li><b style="color:#c0392b">Erro tipo I, $\alpha$</b> (área vermelha, sob $H_0$): rejeitar $H_0$ quando ela é verdadeira. São as duas caudas de $t_\nu$ além de $\pm t_c$.</li>
+    <li><b style="color:#d4a017">Erro tipo II, $\beta$</b> (área amarela, sob $H_1$): não rejeitar $H_0$ quando $H_1$ é verdadeira. É a massa da distribuição não central entre $-t_c$ e $t_c$: $\beta = P(-t_c < T < t_c \mid H_1)$.</li>
+  </ul>
+  <div class="grafico"><div id="svg3"></div></div>
+  <p class="legenda">As duas áreas usam a mesma régua $\pm t_c$. Quando $t_c$ aumenta, a área vermelha diminui e a amarela aumenta.</p>
+  <div class="caixa">Os dois erros estão ligados pela escolha de $t_c$. Para diminuir $\alpha$ sem mexer em $n$, é preciso aumentar $\beta$. Os dois só caem juntos quando $n$ aumenta ou quando o efeito $d$ é maior.</div>
+  <footer>Referências: Wasserman (2004), <i>All of Statistics</i>, Springer, cap. 10. Casella e Berger (2002), cap. 8.</footer>
+</section>
+
+<!-- ABA 4 -->
+<section class="painel">
+  <h2>Poder do teste ($1-\beta$)</h2>
+  <p>O poder é a probabilidade de rejeitar $H_0$ quando $H_1$ é verdadeira:</p>
+  <p>$$1-\beta = P(|T| > t_c \mid H_1) = \bigl[1-P(T\le t_c\mid H_1)\bigr] + P(T\le -t_c\mid H_1)$$</p>
+  <p>Para a t não central, $P(T\le x\mid H_1)=\displaystyle\int_0^\infty \Phi\!\left(x\sqrt{v/\nu}-\lambda\right) g_\nu(v)\,dv$, onde $g_\nu$ é a densidade qui-quadrado com $\nu$ graus de liberdade. É essa integral que a página calcula numericamente.</p>
+  <p>Na figura, a área verde sob $H_1$ é o poder.</p>
+  <div class="grafico"><div id="svg4"></div></div>
+  <p>Curva de poder em função de $d=\delta/\sigma$, com $n$ e $\alpha$ atuais:</p>
+  <div class="grafico"><div id="svg5"></div></div>
+  <p class="legenda">Quando $d = 0$, $H_1$ coincide com $H_0$ e o poder vira $\alpha$.</p>
+  <div class="caixa">O poder cresce com $d$, com $n$ e com $\alpha$. Um estudo com poder baixo (por exemplo, abaixo de 0,8) tem pouca chance de detectar o efeito quando ele existe. Por isso, o planejamento amostral define $n$ a partir do poder desejado e de um $d$ mínimo de interesse.</div>
+  <footer>Referências: Cohen (1988), <i>Statistical Power Analysis for the Behavioral Sciences</i>, 2ª ed., Lawrence Erlbaum. Johnson, Kotz e Balakrishnan (1995), vol. 2, cap. 31. Casella e Berger (2002), cap. 8.</footer>
+</section>
+
+<script>
+const $ = id => document.getElementById(id);
+const RED = '#c0392b', YELLOW = '#f1c40f', GREEN = '#27ae60', BLUE = '#2c6fbb', ORANGE = '#e67e22';
+const W = 720, H = 320, L = 40, R = 700, T = 20, B = 285;
+const NS = 300; // pontos de amostragem para curvas
+
+let n, d, alpha, nu, lam, tc, beta, pot, G;
+let X0, X1, YM, xs, F0, F1, P0, P1, F0max, F1max;
+
+// ---------- funções numéricas ----------
+function Phi(z) { // normal padrão acumulada (A&S 7.1.26, erro < 1,5e-7)
+  const x = z / Math.SQRT2, s = x < 0 ? -1 : 1, ax = Math.abs(x);
+  const t = 1 / (1 + 0.3275911 * ax);
+  const y = 1 - (((((1.061405429 * t - 1.453152027) * t) + 1.421413741) * t - 0.284496736) * t + 0.254829592) * t * Math.exp(-ax * ax);
+  return 0.5 * (1 + s * y);
+}
+const phi = z => Math.exp(-0.5 * z * z) / Math.sqrt(2 * Math.PI);
+
+function lgamma(z) { // Lanczos
+  const c = [0.99999999999980993, 676.5203681218851, -1259.1392167224028, 771.32342877765313,
+             -176.61503916999385, 12.507343278686905, -0.13857109526572012, 9.9843695780195716e-6, 1.5056327351493116e-7];
+  if (z < 0.5) return Math.log(Math.PI / Math.abs(Math.sin(Math.PI * z))) - lgamma(1 - z);
+  z -= 1;
+  let x = c[0];
+  for (let i = 1; i < 9; i++) x += c[i] / (z + i);
+  const t = z + 7.5;
+  return 0.5 * Math.log(2 * Math.PI) + (z + 0.5) * Math.log(t) - t + Math.log(x);
+}
+
+// Malha sobre a qui-quadrado: T = (Z + lam) / sqrt(V/nu), V ~ chi2(nu)
+function grid(nuv) {
+  const vmax = nuv + 16 * Math.sqrt(2 * nuv) + 40, N = 600, dv = vmax / N;
+  const lc = lgamma(nuv / 2), ws = [], rs = [];
+  let s = 0;
+  for (let i = 0; i < N; i++) {
+    const v = (i + 0.5) * dv;
+    const w = Math.exp((nuv / 2 - 1) * Math.log(v) - v / 2 - (nuv / 2) * Math.LN2 - lc) * dv;
+    ws.push(w); rs.push(Math.sqrt(v / nuv)); s += w;
+  }
+  return { ws: ws.map(w => w / s), rs };
+}
+function Pcdf(x, l) { // P(T <= x)
+  let s = 0;
+  for (let i = 0; i < G.ws.length; i++) s += G.ws[i] * Phi(x * G.rs[i] - l);
+  return s;
+}
+function pdfNC(t, l) { // densidade de T
+  let s = 0;
+  for (let i = 0; i < G.ws.length; i++) { const r = G.rs[i]; s += G.ws[i] * phi(t * r - l) * r; }
+  return s;
+}
+function Qt(p) { // quantil t central por bisseção
+  let lo = 0, hi = 30;
+  for (let i = 0; i < 60; i++) { const m = (lo + hi) / 2; if (Pcdf(m, 0) < p) lo = m; else hi = m; }
+  return (lo + hi) / 2;
+}
+
+// ---------- desenho ----------
+const px = x => L + (x - X0) / (X1 - X0) * (R - L);
+const py = y => B - y / YM * (B - T);
+
+function pathOf(F) {
+  let p = '';
+  for (let i = 0; i < NS; i++) p += (i ? 'L' : 'M') + px(xs[i]).toFixed(1) + ',' + py(F[i]).toFixed(1);
+  return p;
+}
+function area(l, a, b, cor) {
+  let p = `M${px(a).toFixed(1)},${py(0).toFixed(1)}`;
+  for (let i = 0; i <= 240; i++) {
+    const x = a + (b - a) * i / 240;
+    p += `L${px(x).toFixed(1)},${py(pdfNC(x, l)).toFixed(1)}`;
+  }
+  p += `L${px(b).toFixed(1)},${py(0).toFixed(1)}Z`;
+  return `<path d="${p}" fill="${cor}" fill-opacity="0.6"/>`;
+}
+function linha(x, cor, rotulo) {
+  return `<line x1="${px(x).toFixed(1)}" x2="${px(x).toFixed(1)}" y1="${T}" y2="${B}" stroke="${cor}" stroke-dasharray="5,4"/>` +
+         `<text x="${(px(x) + 4).toFixed(1)}" y="${T + 12}" font-size="12" fill="#333">${rotulo}</text>`;
+}
+function txt(x, y, s, cor) {
+  return `<text x="${x.toFixed(1)}" y="${y.toFixed(1)}" text-anchor="middle" font-size="14" font-weight="bold" fill="${cor}" stroke="#fff" stroke-width="3" paint-order="stroke">${s}</text>`;
+}
+function ticksX() {
+  const span = X1 - X0, raw = span / 8, mag = Math.pow(10, Math.floor(Math.log10(raw)));
+  const step = [1, 2, 2.5, 5, 10].map(k => k * mag).find(s => s >= raw);
+  const dec = step >= 1 ? 0 : (step >= 0.1 ? 1 : 2);
+  let o = '';
+  for (let k = Math.ceil(X0 / step); k * step <= X1 + 1e-9; k++) {
+    const v = k * step, x = px(v).toFixed(1);
+    o += `<line x1="${x}" x2="${x}" y1="${B}" y2="${B + 5}" stroke="#666"/>`;
+    o += `<text x="${x}" y="${B + 18}" text-anchor="middle" font-size="12" fill="#444">${Math.abs(v) < 1e-9 ? '0' : v.toFixed(dec)}</text>`;
+  }
+  o += `<text x="${R}" y="${B + 36}" text-anchor="end" font-size="12" fill="#444">valor de T</text>`;
+  return o;
+}
+function plot(extra, h0 = true, h1 = true) {
+  let s = `<line x1="${L}" x2="${R}" y1="${B}" y2="${B}" stroke="#666"/>` + ticksX();
+  s += extra();
+  if (h0) {
+    s += `<path d="${P0}" fill="none" stroke="${BLUE}" stroke-width="2.5"/>`;
+    s += txt(px(0), py(F0max) - 10, 'H₀', BLUE);
+  }
+  if (h1) {
+    s += `<path d="${P1}" fill="none" stroke="${ORANGE}" stroke-width="2.5"/>`;
+    s += txt(px(lam), py(F1max) - 10, 'H₁', ORANGE);
+  }
+  return `<svg viewBox="0 0 ${W} ${H}" xmlns="http://www.w3.org/2000/svg">${s}</svg>`;
+}
+function curvaPoder() {
+  const w = 720, h = 230, l = 40, r = 700, t = 15, b = 190, xm = 2;
+  const X = v => l + v / xm * (r - l), Y = p => b - p * (b - t);
+  let p = '';
+  for (let i = 0; i <= 200; i++) {
+    const v = xm * i / 200, lv = v * Math.sqrt(n);
+    const pw = 1 - (Pcdf(tc, lv) - Pcdf(-tc, lv));
+    p += (i ? 'L' : 'M') + X(v).toFixed(1) + ',' + Y(pw).toFixed(1);
+  }
+  let o = `<line x1="${l}" x2="${r}" y1="${b}" y2="${b}" stroke="#666"/><line x1="${l}" x2="${l}" y1="${t}" y2="${b}" stroke="#666"/>`;
+  for (const v of [0, 0.5, 1, 1.5, 2]) {
+    o += `<line x1="${X(v)}" x2="${X(v)}" y1="${b}" y2="${b + 5}" stroke="#666"/>`;
+    o += `<text x="${X(v)}" y="${b + 18}" text-anchor="middle" font-size="12" fill="#444">${v.toFixed(1)}</text>`;
+  }
+  for (const v of [0, 0.5, 1]) {
+    o += `<text x="${l - 6}" y="${Y(v) + 4}" text-anchor="end" font-size="12" fill="#444">${v.toFixed(1)}</text>`;
+  }
+  o += `<text x="${r}" y="${b + 36}" text-anchor="end" font-size="12" fill="#444">d = δ/σ</text>`;
+  o += `<line x1="${l}" x2="${r}" y1="${Y(alpha)}" y2="${Y(alpha)}" stroke="#999" stroke-dasharray="4,4"/>`;
+  o += `<text x="${r - 6}" y="${Y(alpha) - 4}" text-anchor="end" font-size="12" fill="#666">poder em d = 0 é α</text>`;
+  o += `<path d="${p}" fill="none" stroke="${GREEN}" stroke-width="2.5"/>`;
+  o += `<circle cx="${X(d).toFixed(1)}" cy="${Y(pot).toFixed(1)}" r="5" fill="${GREEN}"/>`;
+  o += `<text x="${(X(d) + 8).toFixed(1)}" y="${(Y(pot) - 6).toFixed(1)}" font-size="12">d atual: poder = ${pot.toFixed(3)}</text>`;
+  return `<svg viewBox="0 0 ${w} ${h}" xmlns="http://www.w3.org/2000/svg">${o}</svg>`;
+}
+
+// ---------- atualização ----------
+function atualiza() {
+  n = +$('n').value;
+  d = +$('d').value;
+  alpha = +$('a').value;
+  nu = n - 1;
+  lam = d * Math.sqrt(n);
+
+  G = grid(nu);
+  tc = Qt(1 - alpha / 2);
+  beta = Pcdf(tc, lam) - Pcdf(-tc, lam);
+  pot = 1 - beta;
+
+  X0 = Math.min(-4.5, lam - 4.5, -tc - 1.5);
+  X1 = Math.max(4.5, lam + 4.5, tc + 1.5);
+
+  xs = []; F0 = []; F1 = [];
+  for (let i = 0; i < NS; i++) {
+    const x = X0 + (X1 - X0) * i / (NS - 1);
+    xs.push(x); F0.push(pdfNC(x, 0)); F1.push(pdfNC(x, lam));
+  }
+  F0max = Math.max(...F0); F1max = Math.max(...F1);
+  YM = 1.2 * Math.max(F0max, F1max);
+  P0 = pathOf(F0); P1 = pathOf(F1);
+
+  $('nV').textContent = n;
+  $('dV').textContent = d.toFixed(2);
+  $('aV').textContent = alpha.toFixed(2);
+  $('rA').textContent = alpha.toFixed(2);
+  $('rNu').textContent = nu;
+  $('rC').textContent = tc.toFixed(3);
+  $('rL').textContent = lam.toFixed(3);
+  $('rB').textContent = beta.toFixed(3);
+  $('rP').textContent = pot.toFixed(3);
+
+  const xc = -tc, xp = tc;
+  const midL = (px(X0) + px(-tc)) / 2, midR = (px(tc) + px(X1)) / 2;
+  const midB = (px(-tc) + px(tc)) / 2;
+
+  $('svg1').innerHTML = plot(() => '', true, true);
+
+  $('svg2').innerHTML = plot(() =>
+    area(0, X0, -tc, RED) + area(0, tc, X1, RED) +
+    linha(-tc, RED, '−t<tspan dy="3" font-size="10">c</tspan>') +
+    linha(tc, RED, 't<tspan dy="3" font-size="10">c</tspan>') +
+    txt(midL, B - 12, 'α/2', '#8b1a10') + txt(midR, B - 12, 'α/2', '#8b1a10'),
+    true, false);
+
+  $('svg3').innerHTML = plot(() =>
+    area(0, X0, -tc, RED) + area(0, tc, X1, RED) +
+    area(lam, -tc, tc, YELLOW) +
+    linha(-tc, '#555', '−t<tspan dy="3" font-size="10">c</tspan>') +
+    linha(tc, '#555', 't<tspan dy="3" font-size="10">c</tspan>') +
+    txt(midL, B - 12, 'α/2', '#8b1a10') + txt(midR, B - 12, 'α/2', '#8b1a10') +
+    txt(midB, py(0) - 30, 'β', '#7a5c00'),
+    true, true);
+
+  $('svg4').innerHTML = plot(() =>
+    area(lam, X0, -tc, GREEN) + area(lam, tc, X1, GREEN) +
+    linha(-tc, '#555', '−t<tspan dy="3" font-size="10">c</tspan>') +
+    linha(tc, '#555', 't<tspan dy="3" font-size="10">c</tspan>') +
+    txt(midR, B - 12, '1−β/2', '#145a32') + txt(midL, B - 12, '1−β/2', '#145a32'),
+    true, true);
+
+  $('svg5').innerHTML = curvaPoder();
+
+  if (window.MathJax && MathJax.typesetPromise) MathJax.typesetPromise();
+}
+
+function aba(i, btn) {
+  document.querySelectorAll('.painel').forEach((p, k) => p.classList.toggle('ativo', k === i));
+  document.querySelectorAll('.tabs button').forEach(b => b.classList.toggle('ativa', b === btn));
+}
+
+window.addEventListener('DOMContentLoaded', atualiza);
+</script>
+</body>
+</html>
